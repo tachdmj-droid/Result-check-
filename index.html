@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Education Board Result Archive</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, sans-serif; }
+  body {
+    background-color: #f1f5f9;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .wrapper {
+    width: 100%;
+    max-width: 650px;
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  }
+  .header {
+    background-color: #006633;
+    color: white;
+    padding: 15px;
+    text-align: center;
+    border-bottom: 5px solid #ffcc00;
+  }
+  .header h2 { margin: 0; font-size: 1.4rem; }
+  .header p { margin: 5px 0 0 0; font-size: 0.9rem; color: #f0fdf4; }
+  
+  .content { padding: 25px 20px; }
+  
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #334155;
+    font-size: 0.95rem;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    font-size: 1rem;
+  }
+  
+  .btn-submit {
+    background-color: #006633;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    font-size: 1rem;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.2s;
+  }
+  .btn-submit:hover { background-color: #004d26; }
+  
+  .result-sheet {
+    margin-top: 25px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    display: none;
+  }
+  .result-header {
+    background-color: #f8fafc;
+    padding: 10px;
+    font-weight: bold;
+    border-bottom: 1px solid #cbd5e1;
+    color: #1e293b;
+    text-align: center;
+  }
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .result-table td, .result-table th {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.95rem;
+  }
+  .result-table th { background-color: #f1f5f9; text-align: left; color: #475569; }
+  .pass { color: #16a34a; font-weight: bold; }
+  .fail { color: #dc2626; font-weight: bold; }
+  .absent { color: #64748b; font-weight: bold; }
+  
+  .error-msg {
+    color: #dc2626;
+    background-color: #fef2f2;
+    border: 1px solid #fca5a5;
+    padding: 12px;
+    border-radius: 4px;
+    margin-top: 20px;
+    text-align: center;
+    display: none;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="header">
+    <h2>Secondary School Certificate (SSC) Result 2025</h2>
+    <p>BOARD OF INTERMEDIATE & SECONDARY EDUCATION, DHAKA</p>
+    <p style="font-size: 0.8rem; margin-top: 3px;">DIGHIRPAR HIGH SCHOOL (EIIN: 110255)</p>
+  </div>
+  
+  <div class="content">
+    <div class="form-group">
+      <label for="rollInput">Enter Roll Number:</label>
+      <input type="number" id="rollInput" placeholder="যেমন: 397483" onkeydown="if(event.key==='Enter') searchResult()">
+    </div>
+    <button class="btn-submit" onclick="searchResult()">Find Result</button>
+    
+    <div class="error-msg" id="errorBox">দুঃখিত! এই রোল নাম্বারের কোনো রেজাল্ট পাওয়া যায়নি। আবার চেষ্টা করুন।</div>
+    
+    <div class="result-sheet" id="resultBox">
+      <div class="result-header">Official Grade Sheet</div>
+      <table class="result-table">
+        <tr>
+          <td width="40%"><strong>Roll No:</strong></td>
+          <td id="resRoll"></td>
+        </tr>
+        <tr>
+          <td><strong>Group:</strong></td>
+          <td>HUMANITIES</td>
+        </tr>
+        <tr>
+          <td><strong>Student Name:</strong></td>
+          <td id="resName"></td>
+        </tr>
+        <tr>
+          <td><strong>GPA / Result:</strong></td>
+          <td id="resGpa"></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ছবি থেকে নেওয়া আসল ডেটাবেজ
+const resultDatabase = {
+  // পাস করা রোলসমূহ
+  "397483": { name: "Humanities Student 1", gpa: "3.50", status: "pass" },
+  "397486": { name: "Humanities Student 2", gpa: "2.89", status: "pass" },
+  "397498": { name: "Humanities Student 3", gpa: "2.56", status: "pass" },
+  "397499": { name: "Humanities Student 4", gpa: "3.00", status: "pass" },
+  "397500": { name: "Humanities Student 5", gpa: "3.56", status: "pass" },
+  
+  // ফেল বা অনুপস্থিত রোলসমূহ
+  "397484": { name: "Humanities Student 6", gpa: "Failed (F1)", status: "fail" },
+  "397485": { name: "Humanities Student 7", gpa: "Absent (ABS)", status: "absent" },
+  "397487": { name: "Humanities Student 8", gpa: "Failed (F3)", status: "fail" },
+  "397488": { name: "Humanities Student 9", gpa: "Failed (F4)", status: "fail" },
+  "397489": { name: "Humanities Student 10", gpa: "Failed (F3)", status: "fail" },
+  "397490": { name: "Humanities Student 11", gpa: "Failed (F3)", status: "fail" },
+  "397491": { name: "Humanities Student 12", gpa: "Failed (F3)", status: "fail" },
+  "397492": { name: "Humanities Student 13", gpa: "Failed (F3)", status: "fail" },
+  "397493": { name: "Humanities Student 14", gpa: "Failed (F3)", status: "fail" },
+  "397494": { name: "Humanities Student 15", gpa: "FAILED", status: "fail" },
+  "397495": { name: "Humanities Student 16", gpa: "Failed (F4)", status: "fail" },
+  "397496": { name: "Humanities Student 17", gpa: "Failed (F1)", status: "fail" },
+  "397497": { name: "Humanities Student 18", gpa: "Failed (F3)", status: "fail" }
+};
+
+function searchResult() {
+  const roll = document.getElementById('rollInput').value.trim();
+  const resultBox = document.getElementById('resultBox');
+  const errorBox = document.getElementById('errorBox');
+  
+  if(roll === "") {
+    alert("অনুগ্রহ করে রোল নাম্বারটি লিখুন!");
+    return;
+  }
+  
+  if(resultDatabase[roll]) {
+    const data = resultDatabase[roll];
+    errorBox.style.display = "none";
+    
+    document.getElementById('resRoll').innerText = roll;
+    document.getElementById('resName').innerText = data.name;
+    
+    const gpaTd = document.getElementById('resGpa');
+    gpaTd.innerText = data.gpa;
+    
+    // স্ট্যাটাস অনুযায়ী কালার চেঞ্জ
+    if(data.status === "pass") {
+        gpaTd.className = "pass";
+    } else if(data.status === "fail") {
+        gpaTd.className = "fail";
+    } else {
+        gpaTd.className = "absent";
+    }
+    
+    resultBox.style.display = "block";
+  } else {
+    resultBox.style.display = "none";
+    errorBox.style.display = "block";
+  }
+}
+</script>
+
+</body>
+</html>
